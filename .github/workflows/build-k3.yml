@@ -1,0 +1,37 @@
+name: Build Memos for Phicomm K3 (GOARM=5)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-k3:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node & pnpm
+        uses: ./.github/actions/setup-web
+
+      - name: Build Frontend
+        working-directory: ./web
+        run: pnpm release
+
+      - name: Setup Go
+        uses: ./.github/actions/setup-go
+
+      - name: Build Memos Binary (GOARM=5)
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: arm
+          GOARM: "5"
+        run: |
+          go build -trimpath -ldflags="-s -w" -o memos ./cmd/memos
+          tar -zcf memos-k3-armv5.tar.gz memos
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: memos-k3-armv5
+          path: memos-k3-armv5.tar.gz
